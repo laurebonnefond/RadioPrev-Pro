@@ -14,21 +14,20 @@ Chaque module est une page HTML autonome. Il n'y a rien à installer, aucun serv
 
 | # | Module | Rôle | Version |
 |---|---|---|---|
-| 1 | **DosiPrev** | Dosimétrie interne : dose efficace engagée E(50) après incorporation | v4.4 |
+| 1 | **DosiPrev** | Dosimétrie interne : dose efficace engagée E(50) après incorporation | v5.0 |
 | 2 | **IrradPrev** | Exposition externe : γ, rayons X, β peau, neutrons, écrans, zonage | v1.1 |
 | 3 | **DecoPrev** | Décontamination : triage des radio-victimes, décorporation, plaie contaminée | v1.0 |
 | 4 | **SuiviDosi** | Suivi dosimétrique : registre individuel, catégorie A/B, aptitude, ESS | v1.0 |
 | 5 | **AmbiPrev** | Surveillance d'ambiance : DAC/LDCA, contamination surfacique, radon | v1.0 |
 
 ### 1. DosiPrev — dosimétrie interne
-- 34 radionucléides et 5 voies d'entrée : inhalation, ingestion, plaie, peau, muqueuse.
-- Coefficients de dose **OIR (CIPR 130 à 151, DAMA 5 µm)** par défaut, CIPR 68 en option.
-- Formes chimiques F / M / S, plus l'iode élémentaire en vapeur (type V).
-- Rétention bi-exponentielle, excrétion urinaire et fécale, effet du DTPA.
-- Ajustement multi-mesures : moindres carrés pondérés, χ² et vraie p-value, test automatique F/M/S.
-- Dose minimale détectable (DMD) et comparaison de programmes de surveillance.
-- Filiation radioactive (4 chaînes) et mélanges d'uranium (naturel, appauvri, enrichi).
-- Auto-test intégré contre des cas de référence IRSN : **28/28**.
+- 48 radionucléides, 5 voies d'entrée, toutes les formes chimiques de l'arrêté.
+- Coefficients de l'**arrêté du 16 novembre 2023** (annexe III), DAMA 5 µm et 1 µm.
+- Interprétation des mesures (urines, selles, corps entier, thyroïde, poumons) avec les **fonctions m(t) officielles de la CIPR**, à charger une fois depuis icrp.org.
+- Ajustement multi-mesures : maximum de vraisemblance log-normal, χ² et p-value, comparaison des formes chimiques.
+- Dose minimale détectable (DMD) et comparaison des intervalles de surveillance.
+- Quatre chaînes de filiation, mélanges d'uranium, check-list du médecin.
+- Auto-contrôle : 29 vérifications, dont les exemples publiés par la SFRP et l'ASNR.
 
 ### 2. IrradPrev — exposition externe
 - 15 sources γ (constantes Γ), 16 configurations de rayons X (médical, dentaire, vétérinaire, industriel).
@@ -132,20 +131,26 @@ L'animation s'arrête automatiquement quand l'utilisateur a demandé moins d'ani
 
 ## Validation de DosiPrev
 
-DosiPrev a été comparé aux cas de référence présentés par l'IRSN avec MIODOSE (formation AMTSN, juin 2022) :
+Contrôles de la v5.0, données CIPR chargées :
 
-| Cas | MIODOSE | DosiPrev v4.4 | Écart |
-|---|---|---|---|
-| Cs-137, inhalation type F, 3 500 Bq en corps entier à J+3 | 0,0523 mSv | 0,0511 mSv | −2 % |
-| I-131, 3 incorporations de vapeur I₂ (coefficient CIPR 68, comme MIODOSE v1) | 3,55 mSv | 3,79 mSv | +7 % |
-| I-131, même cas avec le coefficient OIR | — | 3,22 mSv | — |
+| Cas publié | Référence | DosiPrev v5.0 |
+|---|---|---|
+| MIODOSE, Cs-137 type F, 3 500 Bq corps entier à J+3 | 0,0523 mSv | 0,0522 mSv |
+| SFRP, I-131 vapeur, 30 Bq à la thyroïde à J+3 | 2,2 µSv | 2,2 µSv |
+| SFRP, uranium naturel type F, urines à J+90 | 133,8 µSv | 134 µSv |
+| SFRP, piqûre Am-241, urines à J+7 et J+10 | 2,3 mSv | 2,2 mSv |
+| ASNR, Cs-137 type M, 180 Bq corps entier à J+10 | 6,3 µSv | 6,1 µSv |
 
-Les coefficients OIR ont été vérifiés contre la publication du BfS (*Dosiskoeffizienten bei innerer beruflicher Exposition*, BAnz AT 10.05.2023 B7), les tables CIPR 137/141 et la présentation IRSN sur l'arrêté du 16 novembre 2023.
+Détail des corrections : [AUDIT_DosiPrev_v5.0.md](AUDIT_DosiPrev_v5.0.md).
+
+### Charger les fonctions CIPR
+Leur licence interdit de les republier dans ce dépôt. Sur un ordinateur : télécharger « OIR Electronic Annex Distribution Set » depuis la page de la [Publication 151](https://www.icrp.org/publication.asp?id=ICRP%20Publication%20151), puis déposer le .zip dans l'onglet « Données CIPR et contrôle ». Sans elles, DosiPrev calcule la dose d'une activité connue mais refuse d'interpréter une mesure.
 
 ### Limites connues
-- **Rétention simplifiée.** Les courbes sont bi-exponentielles et non issues du modèle compartimental complet (HRTM + systémique). Un écart de l'ordre de ±15 % avec MIODOSE est attendu.
-- **Une seule incorporation par ajustement.** En cas d'incorporations multiples, traiter chaque intervalle de surveillance séparément.
-- **Coefficients OIR manquants.** Am-241, Pu-238, Th-232, Np-237, Cm-244, Cf-252, Ir-192 et K-40 restent en CIPR 68 ; l'outil l'indique (« P68 »).
+- **Une seule incorporation aiguë par ajustement.** Traiter chaque intervalle séparément.
+- **Plaie assimilée à une injection.** Le modèle NCRP 156 n'est pas intégré.
+- **Incertitudes de modèle non propagées**, contrairement à MIODOSE pour la DMD.
+- **Aucune validation réglementaire.** Une relecture par un expert reste nécessaire.
 
 ---
 
@@ -153,7 +158,6 @@ Les coefficients OIR ont été vérifiés contre la publication du BfS (*Dosisko
 
 - CIPR 103 (2007) — Recommandations, facteurs de pondération wT et wR
 - CIPR 130, 134, 137, 141, 151 — *Occupational Intakes of Radionuclides* (OIR)
-- CIPR 68 (1994) — coefficients de dose pour les travailleurs
 - NCRP 161 — prise en charge des personnes contaminées
 - Code du travail, articles R. 4451-1 et suivants
 - Arrêté du 16 novembre 2023 — modalités de calcul des doses efficaces et équivalentes
